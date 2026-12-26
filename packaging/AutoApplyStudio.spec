@@ -68,7 +68,7 @@ if sys.platform == "win32":
 version_file = None
 if sys.platform == "win32":
     numbers = tuple(int(part) for part in VERSION.split(".")) + (0,)
-    version_file = Path(WORKPATH) / "version_info.txt"  # noqa: F821
+    version_file = ROOT / "build" / "version_info.txt"
     version_file.parent.mkdir(parents=True, exist_ok=True)
     version_file.write_text(f"""VSVersionInfo(
   ffi=FixedFileInfo(filevers={numbers}, prodvers={numbers}, mask=0x3f, flags=0x0,
