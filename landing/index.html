@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AutoApply Studio: learns a job portal once, then applies on its own</title>
 <meta name="description" content="A Windows app that learns a job portal's application form once with AI, then fills it with ordinary code. Dry run first, your approval before anything is sent.">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0c1416">
-<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='28' height='28' rx='7' fill='%23ff9466'/%3E%3Cpath d='M8 9h12M8 14h7M8 19.500l2.500 2.500 6-6' fill='none' stroke='%2326100a' stroke-width='2.400'/%3E%3C/svg%3E">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#e9ecec">
+<link rel="icon" href="data:image/svg+xml,%3Csvg viewBox='0 0 28 28' xmlns='http://www.w3.org/2000/svg'%3E%3Crect width='28' height='28' rx='4' fill='%2315191c'/%3E%3Cpath fill='%23ffbe0b' fill-rule='evenodd' d='M4 4h20v20H4zM8 8v4h12V8zM8 16v4h6v-4z'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -15,53 +15,70 @@
 
 <header class="wrap top">
   <a class="brand" href="#main">
-    <svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#ff9466"/><path d="M8 9h12M8 14h7M8 19.500l2.500 2.500 6-6" fill="none" stroke="#26100a" stroke-width="2.400"/></svg>
+    <svg viewBox="0 0 34 28" aria-hidden="true"><path fill="var(--plate)" fill-rule="evenodd" d="M4 0h26a4 4 0 0 1 4 4v20a4 4 0 0 1-4 4H4a4 4 0 0 1-4-4V4a4 4 0 0 1 4-4ZM6 6v6h22V6ZM6 16v6h11v-6Z"/><path fill="var(--ink)" d="M6 6h22v6H6ZM6 16h11v6H6Z"/></svg>
     AutoApply Studio
   </a>
   <nav aria-label="Main">
-    <a href="#how">How it works</a>
+    <a class="keep" href="#how">How it works</a>
     <a href="#safety">Safety</a>
     <a href="#faq">Questions</a>
-    <a href="#download">Download</a>
+    <a class="keep" href="#download">Download</a>
   </nav>
 </header>
 
 <main id="main">
 
 <div class="hero">
-  <div class="wrap hero-grid">
-    <div>
-      <h1>AutoApply Studio</h1>
-      <p class="promise">Upload your resume. Pick a portal. It learns the form once, then applies on its own.</p>
-      <div class="actions">
-        <a class="button primary" href="downloads/AutoApplyStudio-Setup.exe" download>
-          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v9M5 7.500 9 11.500l4-4M3 15.500h12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-          Download for Windows (.exe installer)
-        </a>
-        <a class="button" href="#how">See how it works</a>
+  <div class="wrap">
+    <h1><span>Learns the form once.</span> <span>Applies on its own.</span></h1>
+    <div class="hero-grid">
+      <div>
+        <p class="lead">Upload your resume and pick a job portal. AutoApply Studio learns its application form once, then fills in every job after that with ordinary code.</p>
+        <div class="actions">
+          <a class="button primary" href="downloads/AutoApplyStudio-Setup.exe" download>
+            Download for Windows (.exe installer)
+            <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.500v10M4.500 7.500 9 12l4.500-4.500M2.500 16h13" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </a>
+          <a class="button secondary" href="downloads/AutoApplyStudio-Source.zip" download>Get the source (.zip)</a>
+        </div>
+        <p class="facts">For Windows 10 and 11. It bundles its own runtime, and your data stays on your machine.</p>
+        <p class="facts">Nothing is sent until you have checked a dry run and approved it.</p>
       </div>
-      <p class="badge">Windows 10/11 · bundles its own runtime · your data stays on your machine</p>
-    </div>
 
-    <figure class="window" role="img" aria-label="Illustration of the Live screen: two jobs applied, one marked unknown and two skipped with a reason">
-      <div class="bar"><span>AutoApply Studio</span><i></i></div>
-      <div class="pane">
-        <ul class="side">
-          <li>1&ensp;Resume</li><li>2&ensp;AI provider</li><li>3&ensp;Connect platform</li><li>4&ensp;Learn platform</li><li>5&ensp;Your answers</li><li>6&ensp;Dry run</li><li class="on">7&ensp;Live</li><li>Activity log</li><li>Settings</li>
-        </ul>
-        <div class="main">
-          <p>Approved. 23 more applications allowed in the current 24 hours.</p>
-          <div class="rows log">
-            <div><span>Senior Python Developer<small>Acme</small></span><span class="status ok">applied</span></div>
-            <div><span>Python Backend Developer<small>Globex</small></span><span class="status ok">applied</span></div>
-            <div><span>Platform Engineer<small>No confirmation was seen</small></span><span class="status maybe">unknown</span></div>
-            <div><span>Python Developer<small>Asks for 12 years, profile has 5</small></span><span class="status off">skipped_filter_experience</span></div>
-            <div><span>Data Engineer<small>A new required question</small></span><span class="status off">skipped_needs_answer</span></div>
+      <figure class="press-figure">
+        <div class="press" role="img" aria-label="Illustration: a yellow plate with four holes lies over a job application. As the applications for three different jobs pass underneath, the same answers line up with the same holes: full name, notice period, Django experience and the submit button.">
+          <div class="belt">
+            <div class="belt-run">
+              <div class="sheet">
+                <p class="job"><b>Senior Python Developer</b>Acme</p>
+                <span class="answer a1">Asha Example</span><span class="answer a2">30</span><span class="answer a3">Yes</span><span class="answer a4">Submit application</span>
+                <p class="count">Application 1 of 3</p>
+              </div>
+              <div class="sheet">
+                <p class="job"><b>Python Backend Developer</b>Globex</p>
+                <span class="answer a1">Asha Example</span><span class="answer a2">30</span><span class="answer a3">Yes</span><span class="answer a4">Submit application</span>
+                <p class="count">Application 2 of 3</p>
+              </div>
+              <div class="sheet">
+                <p class="job"><b>Django Developer</b>Initech</p>
+                <span class="answer a1">Asha Example</span><span class="answer a2">30</span><span class="answer a3">Yes</span><span class="answer a4">Submit application</span>
+                <p class="count">Application 3 of 3</p>
+              </div>
+            </div>
+          </div>
+          <div class="plate-lift">
+            <div class="plate">
+              <p class="plate-name"><b>Adapter, version 1</b><span>Learned once</span></p>
+              <span class="l1">Full name, from your profile</span>
+              <span class="l2">Notice period</span>
+              <span class="l3">Knows Django?</span>
+              <span class="l4">Clicked only after you approve this adapter</span>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="foot">Working on this portal. Press Stop to end after the current job.</div>
-    </figure>
+        <figcaption class="press-note">What the app learns is an adapter: a small file that says where each answer goes. The jobs change. The holes stay put.</figcaption>
+      </figure>
+    </div>
   </div>
 </div>
 
@@ -69,120 +86,144 @@
   <div class="wrap">
     <h2 id="difference-title">A form does not need to be understood twice.</h2>
     <p class="lead">Most auto-apply tools ask an AI to read the page again for every job. This one asks once per portal and saves the answer as a small file you can open and read.</p>
-    <div class="versus">
-      <div>
-        <h3>AI in the loop for every application</h3>
-        <div class="calls" aria-hidden="true"><span class="ai"></span><span class="ai"></span><span class="ai"></span><span class="ai"></span><span class="ai"></span><span class="ai"></span><span class="ai"></span><span class="ai"></span><span class="ai"></span><span class="ai"></span></div>
-        <p class="key">Ten applications, a model at work in all ten</p>
-        <ul class="points">
-          <li>Slow: every page waits for a model</li>
-          <li>Expensive: every application costs tokens</li>
-          <li>Unpredictable: the same form can be filled differently each time</li>
-        </ul>
-      </div>
-      <div>
-        <h3>AI once per portal, then deterministic code</h3>
-        <div class="calls" aria-hidden="true"><span class="ai"></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-        <p class="key">The portal is learned once. Ordinary code does the rest</p>
-        <ul class="points">
-          <li>Fast: nothing to wait for but the page and the pause you set</li>
-          <li>Free to run: no model call when the page has not changed</li>
-          <li>Repeatable: the same page and profile give the same answers</li>
-        </ul>
-      </div>
-    </div>
+
+    <table class="compare" role="table">
+      <thead role="rowgroup">
+        <tr role="row">
+          <td role="cell"></td>
+          <th scope="col" role="columnheader">
+            <span class="col">AI in the loop for every application</span>
+            <span class="runs" aria-hidden="true"><i class="ai"></i><i class="ai"></i><i class="ai"></i><i class="ai"></i><i class="ai"></i><i class="ai"></i><i class="ai"></i><i class="ai"></i><i class="ai"></i><i class="ai"></i></span>
+            <span class="key">Ten applications, a model at work in all ten</span>
+          </th>
+          <th class="ours" scope="col" role="columnheader">
+            <span class="col">AI once per portal, then deterministic code</span>
+            <span class="runs" aria-hidden="true"><i class="ai"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span class="key">The portal is learned once. Ordinary code does the rest</span>
+          </th>
+        </tr>
+      </thead>
+      <tbody role="rowgroup">
+        <tr role="row">
+          <th scope="row" role="rowheader">Speed</th>
+          <td role="cell" data-col="AI every job"><b>Slow</b>Every page waits for a model.</td>
+          <td class="ours" role="cell" data-col="AI once"><b>Fast</b>Nothing to wait for but the page and the pause you set.</td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader">Cost</th>
+          <td role="cell" data-col="AI every job"><b>Expensive</b>Every application costs tokens.</td>
+          <td class="ours" role="cell" data-col="AI once"><b>Free to run</b>No model call when the page has not changed.</td>
+        </tr>
+        <tr role="row">
+          <th scope="row" role="rowheader">Result</th>
+          <td role="cell" data-col="AI every job"><b>Unpredictable</b>The same form can be filled differently each time.</td>
+          <td class="ours" role="cell" data-col="AI once"><b>Repeatable</b>The same page and profile give the same answers.</td>
+        </tr>
+      </tbody>
+    </table>
   </div>
 </section>
 
 <section id="how" aria-labelledby="how-title">
   <div class="wrap">
-    <h2 id="how-title">How it works</h2>
-    <p class="lead">Set up a portal once. After that, a run is one click.</p>
+    <div class="steps-head">
+      <h2 id="how-title">Set up a portal once. After that, a run is one click.</h2>
+    </div>
 
     <ol class="steps">
-      <li>
-        <div>
-          <span class="num" aria-hidden="true">1</span>
+      <li class="step">
+        <span class="numeral" aria-hidden="true">1</span>
+        <div class="step-text">
           <h3>Upload your resume</h3>
           <p>PDF, Word or plain text. Fixed rules read it on your computer and show every field for you to correct.</p>
           <p>If something is missing you can ask your AI provider to look for it. Those values are marked as suggestions and are not saved until you confirm them.</p>
         </div>
         <figure class="window" role="img" aria-label="Illustration of the Resume screen with extracted fields and one suggestion to confirm">
-          <div class="bar"><span>1&ensp;Resume</span><i></i></div>
+          <div class="bar"><span>1&ensp;Resume</span><svg viewBox="0 0 46 10" aria-hidden="true"><path d="M0 5h10M18.500.500h9v9h-9zM36 0l10 10M46 0 36 10" fill="none" stroke="currentColor"/></svg></div>
           <div class="main">
             <p>Check every field, then save. Nothing is stored before you do.</p>
             <dl class="rows fields">
-              <div><dt>Full name</dt><dd>Asha Example</dd><span>found</span></div>
-              <div><dt>Email</dt><dd>asha@example.com</dd><span>found</span></div>
-              <div><dt>Experience</dt><dd>5 years</dd><span>calculated</span></div>
-              <div><dt>Skills</dt><dd>Python, Django, PostgreSQL</dd><span>found</span></div>
-              <div><dt>Location</dt><dd>Pune</dd><span class="maybe">suggested: confirm</span></div>
+              <div><dt>Full name</dt><dd>Asha Example</dd><dd class="tag">found</dd></div>
+              <div><dt>Email</dt><dd>asha@example.com</dd><dd class="tag">found</dd></div>
+              <div><dt>Experience</dt><dd>5 years</dd><dd class="tag">calculated</dd></div>
+              <div><dt>Skills</dt><dd>Python, Django, PostgreSQL</dd><dd class="tag">found</dd></div>
+              <div><dt>Location</dt><dd>Pune</dd><dd class="tag look">suggested: confirm</dd></div>
             </dl>
           </div>
         </figure>
       </li>
 
-      <li>
-        <div>
-          <span class="num" aria-hidden="true">2</span>
+      <li class="step">
+        <span class="numeral" aria-hidden="true">2</span>
+        <div class="step-text">
           <h3>Answer once</h3>
           <p>Forms ask things a resume does not say, like notice period or expected salary. You answer in your own words and the answer is reused wherever the same question appears.</p>
           <p>A question without an answer comes to you. The app never makes one up.</p>
         </div>
-        <figure class="window" role="img" aria-label="Illustration of the Your answers screen listing open questions">
-          <div class="bar"><span>5&ensp;Your answers</span><i></i></div>
+        <figure class="window" role="img" aria-label="Illustration of the Your answers screen listing two answered and two open questions">
+          <div class="bar"><span>5&ensp;Your answers</span><svg viewBox="0 0 46 10" aria-hidden="true"><path d="M0 5h10M18.500.500h9v9h-9zM36 0l10 10M46 0 36 10" fill="none" stroke="currentColor"/></svg></div>
           <div class="main">
             <p>Double-click a question to answer it.</p>
-            <div class="rows log">
-              <div><span>Notice period (days)</span><span class="status ok">30</span></div>
-              <div><span>Do you have experience with Django?</span><span class="status ok">Yes</span></div>
-              <div><span>Portfolio or website URL</span><span class="status maybe">waiting for you</span></div>
-              <div><span>What is your favourite testing tool?</span><span class="status maybe">waiting for you</span></div>
+            <div class="rows">
+              <div><b>Notice period (days)</b><span class="tag ok">30</span></div>
+              <div><b>Do you have experience with Django?</b><span class="tag ok">Yes</span></div>
+              <div><b>Portfolio or website URL</b><span class="tag look">waiting for you</span></div>
+              <div><b>What is your favourite testing tool?</b><span class="tag look">waiting for you</span></div>
             </div>
           </div>
         </figure>
       </li>
 
-      <li>
-        <div>
-          <span class="num" aria-hidden="true">3</span>
+      <li class="step">
+        <span class="numeral" aria-hidden="true">3</span>
+        <div class="step-text">
           <h3>Learn the platform</h3>
           <p>You log in yourself, in a normal browser window, and open three pages: the results, one job and its application form. The model turns their structure into an adapter.</p>
           <p>You then read, in plain words, what it searches, what it fills in and what it still cannot answer.</p>
+          <svg class="cut" viewBox="0 0 340 92" role="img" aria-label="Three pages, the results, a job and a form, become one adapter">
+            <g fill="var(--paper)" stroke="var(--ink)" stroke-width="2">
+              <path d="M1 1h54v72H1zM69 1h54v72H69zM137 1h54v72h-54z"/>
+              <path d="M10 13h36M10 27h36M10 41h36M10 55h36M78 13h36M78 27h22M78 38h36M78 49h36M146 12h36v12h-36zM146 32h36v12h-36zM146 52h20v12h-20z"/>
+            </g>
+            <path d="M203 37h26M220 28l9 9-9 9" fill="none" stroke="var(--ink)" stroke-width="2"/>
+            <path fill="var(--plate)" fill-rule="evenodd" d="M246 0h84a10 10 0 0 1 10 10v72a10 10 0 0 1-10 10h-84a10 10 0 0 1-10-10V10a10 10 0 0 1 10-10ZM250 14v16h76V14ZM250 40v16h76V40ZM250 66v14h38V66Z"/>
+          </svg>
         </div>
         <figure class="window" role="img" aria-label="Illustration of the Learn platform screen with a readable summary of the adapter">
-          <div class="bar"><span>4&ensp;Learn platform</span><i></i></div>
+          <div class="bar"><span>4&ensp;Learn platform</span><svg viewBox="0 0 46 10" aria-hidden="true"><path d="M0 5h10M18.500.500h9v9h-9zM36 0l10 10M46 0 36 10" fill="none" stroke="currentColor"/></svg></div>
           <div class="main">
-<div class="plan"><b>FILLS IN</b>
-  Full name: Asha Example   (from profile)
-  Notice period (days): 30   (from profile)
-<b>CANNOT ANSWER YET</b>
-  Portfolio   (optional, will be left blank)
-<b>TO SEND, IT CLICKS</b>
-  the button "Submit application"
-<b>COUNTS AS APPLIED ONLY WHEN</b>
-  the page shows "application was sent"</div>
+            <dl class="plan">
+              <dt>FILLS IN</dt>
+              <dd>Full name: Asha Example (from profile)</dd>
+              <dd>Notice period (days): 30 (from profile)</dd>
+              <dt>CANNOT ANSWER YET</dt>
+              <dd>Portfolio (optional, will be left blank)</dd>
+              <dt>TO SEND, IT CLICKS</dt>
+              <dd>the button "Submit application"</dd>
+              <dt>COUNTS AS APPLIED ONLY WHEN</dt>
+              <dd>the page shows "application was sent"</dd>
+            </dl>
           </div>
         </figure>
       </li>
 
-      <li>
-        <div>
-          <span class="num" aria-hidden="true">4</span>
+      <li class="step">
+        <span class="numeral" aria-hidden="true">4</span>
+        <div class="step-text">
           <h3>Apply: dry run, review, live</h3>
           <p>The first run fills real forms and sends nothing. You see each job, why it passed your filter and the exact text that would go out.</p>
           <p>Live applications start only after you approve that adapter, and end at your daily cap.</p>
         </div>
-        <figure class="window" role="img" aria-label="Illustration of the Dry run and review screen">
-          <div class="bar"><span>6&ensp;Dry run and review</span><i></i></div>
+        <figure class="window" role="img" aria-label="Illustration of the Dry run and review screen: a filled form waits for approval before live applications are allowed">
+          <div class="bar"><span>6&ensp;Dry run and review</span><svg viewBox="0 0 46 10" aria-hidden="true"><path d="M0 5h10M18.500.500h9v9h-9zM36 0l10 10M46 0 36 10" fill="none" stroke="currentColor"/></svg></div>
           <div class="main">
             <p>Senior Python Developer, Acme. Title 1.00, skills Python, Django.</p>
             <dl class="rows fields">
-              <div><dt>Full name</dt><dd>Asha Example</dd><span>profile</span></div>
-              <div><dt>Notice period</dt><dd>30</dd><span>profile</span></div>
-              <div><dt>Django?</dt><dd>Yes</dd><span>your answer</span></div>
+              <div><dt>Full name</dt><dd>Asha Example</dd><dd class="tag">profile</dd></div>
+              <div><dt>Notice period</dt><dd>30</dd><dd class="tag">profile</dd></div>
+              <div><dt>Django?</dt><dd>Yes</dd><dd class="tag">your answer</dd></div>
             </dl>
-            <p class="result"><span class="btn">These answers are correct: allow live</span></p>
+            <p class="result"><span class="app-button">These answers are correct: allow live</span></p>
           </div>
         </figure>
       </li>
@@ -195,19 +236,19 @@
     <div>
       <h2 id="key-title">Bring your own key</h2>
       <p class="lead">The AI step runs on your own account with a provider you choose. We recommend DeepSeek because it is cheap and follows the required format well.</p>
-      <table>
+      <table class="providers">
         <thead><tr><th scope="col">Provider</th><th scope="col">Default model</th></tr></thead>
         <tbody>
-          <tr><th scope="row">DeepSeek, recommended</th><td><code>deepseek-chat</code></td></tr>
+          <tr class="pick"><th scope="row">DeepSeek, recommended</th><td><code>deepseek-chat</code></td></tr>
           <tr><th scope="row">Gemini</th><td><code>gemini-flash-latest</code></td></tr>
           <tr><th scope="row">Groq</th><td><code>llama-3.3-70b-versatile</code></td></tr>
           <tr><th scope="row">Any OpenAI-compatible service</th><td>You enter the address and model</td></tr>
         </tbody>
       </table>
-      <p class="lead">Learning a portal takes one or two requests, plus one more if the first answer needs a correction. At low-cost model prices that is typically a fraction of a cent. Providers rename models, so the name can be edited.</p>
+      <p class="cost">Learning a portal takes one or two requests, plus one more if the first answer needs a correction. At low-cost model prices that is typically a fraction of a cent. Providers rename models, so the name can be edited.</p>
     </div>
     <figure class="window" role="img" aria-label="Illustration of the AI provider screen with a hidden key and a successful connection test">
-      <div class="bar"><span>2&ensp;AI provider</span><i></i></div>
+      <div class="bar"><span>2&ensp;AI provider</span><svg viewBox="0 0 46 10" aria-hidden="true"><path d="M0 5h10M18.500.500h9v9h-9zM36 0l10 10M46 0 36 10" fill="none" stroke="currentColor"/></svg></div>
       <div class="main">
         <p>The key is stored on this computer and sent only to the provider you choose.</p>
         <dl class="form">
@@ -216,7 +257,7 @@
           <div><dt>Model</dt><dd>deepseek-chat</dd></div>
           <div><dt>Base URL</dt><dd>https://api.deepseek.com</dd></div>
         </dl>
-        <p class="result"><span class="btn">Test connection</span>&ensp;<span class="ok">Connection works.</span></p>
+        <p class="result"><span class="app-button">Test connection</span>&ensp;Connection works.</p>
       </div>
     </figure>
   </div>
@@ -224,16 +265,42 @@
 
 <section id="safety" aria-labelledby="safety-title">
   <div class="wrap">
-    <h2 id="safety-title">It tells you what it did, and what it did not</h2>
-    <ul class="rules">
-      <li><h3>Dry run first</h3><p>Every new adapter starts by filling forms without sending them. Requests that would submit something are blocked while it does.</p></li>
-      <li><h3>Approval for each adapter</h3><p>You approve one exact version. Any change, by a repair or by you, takes the approval away until you review a new dry run.</p></li>
-      <li><h3>Daily caps</h3><p>25 applications per portal in 24 hours unless you change it, with a pause between jobs. Stop ends the run after the current job.</p></li>
-      <li><h3>Applied means confirmed</h3><p>A job counts as <code>applied</code> only when the portal shows its confirmation. Anything less is <code>unknown</code>, and is never sent twice.</p></li>
-      <li><h3>CAPTCHAs are handed to you</h3><p>When a CAPTCHA or one-time code appears, the app stops and asks you to finish it. It does not try to get around it.</p></li>
-      <li><h3>No password storage</h3><p>You log in on the portal's own page. Only the browser session is kept, in a folder on your computer.</p></li>
-    </ul>
-    <p class="notice"><strong>Read the portal's terms first.</strong> Many job portals restrict automated use, and an account can be suspended even at low volume. Caps lower the load. They do not make automation permitted.</p>
+    <div class="safety-head">
+      <h2 id="safety-title">It tells you what it did, and what it did not</h2>
+      <figure class="window" role="img" aria-label="Illustration of the Live screen: two jobs applied, one marked unknown and two skipped with a reason">
+        <div class="bar"><span>AutoApply Studio</span><svg viewBox="0 0 46 10" aria-hidden="true"><path d="M0 5h10M18.500.500h9v9h-9zM36 0l10 10M46 0 36 10" fill="none" stroke="currentColor"/></svg></div>
+        <div class="pane">
+          <ul class="side">
+            <li>1&ensp;Resume</li><li>2&ensp;AI provider</li><li>3&ensp;Connect platform</li><li>4&ensp;Learn platform</li><li>5&ensp;Your answers</li><li>6&ensp;Dry run</li><li class="on">7&ensp;Live</li><li>Activity log</li><li>Settings</li>
+          </ul>
+          <div class="main">
+            <p>Approved. 23 more applications allowed in the current 24 hours.</p>
+            <div class="rows">
+              <div><span><b>Senior Python Developer</b><small>Acme</small></span><span class="tag ok">applied</span></div>
+              <div><span><b>Python Backend Developer</b><small>Globex</small></span><span class="tag ok">applied</span></div>
+              <div><span><b>Platform Engineer</b><small>No confirmation was seen</small></span><span class="tag look">unknown</span></div>
+              <div><span><b>Python Developer</b><small>Asks for 12 years, profile has 5</small></span><span class="tag">skipped</span></div>
+              <div><span><b>Data Engineer</b><small>A new required question</small></span><span class="tag">skipped</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="foot">Working on this portal. Press Stop to end after the current job.</div>
+      </figure>
+    </div>
+
+    <dl class="rules">
+      <div><dt>Dry run first</dt><dd>Every new adapter starts by filling forms without sending them. Requests that would submit something are blocked while it does.</dd></div>
+      <div><dt>Approval for each adapter</dt><dd>You approve one exact version. Any change, by a repair or by you, takes the approval away until you review a new dry run.</dd></div>
+      <div><dt>Daily caps</dt><dd>25 applications per portal in 24 hours unless you change it, with a pause between jobs. Stop ends the run after the current job.</dd></div>
+      <div><dt>Applied means confirmed</dt><dd>A job counts as <code>applied</code> only when the portal shows its confirmation. Anything less is <code>unknown</code>, and is never sent twice.</dd></div>
+      <div><dt>CAPTCHAs are handed to you</dt><dd>When a CAPTCHA or one-time code appears, the app stops and asks you to finish it. It does not try to get around it.</dd></div>
+      <div><dt>No password storage</dt><dd>You log in on the portal's own page. Only the browser session is kept, in a folder on your computer.</dd></div>
+    </dl>
+
+    <div class="notice">
+      <h3>Read the portal's terms first</h3>
+      <p>Many job portals restrict automated use, and an account can be suspended even at low volume. Caps lower the load. They do not make automation permitted.</p>
+    </div>
   </div>
 </section>
 
@@ -242,22 +309,24 @@
     <div>
       <h2 id="download-title">Download for Windows</h2>
       <p class="lead">A normal installer for your user account. It needs no administrator rights and no Python.</p>
-      <a class="button" href="downloads/AutoApplyStudio-Setup.exe" download>
-        <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2v9M5 7.500 9 11.500l4-4M3 15.500h12" fill="none" stroke="currentColor" stroke-width="2"/></svg>
-        Download for Windows (.exe installer)
-      </a>
-      <p class="meta">Version 0.2.0, 64-bit, <span data-size="installer">size not known yet</span>. On first start the app also downloads a browser, which you can skip if you have Microsoft Edge.</p>
-      <p class="meta"><a href="downloads/AutoApplyStudio-Source.zip" download>or get the source zip</a> (<span data-size="source">96 KB</span>, needs Python 3.11 or newer)</p>
+      <div class="actions">
+        <a class="button primary" href="downloads/AutoApplyStudio-Setup.exe" download>
+          Download for Windows (.exe installer)
+          <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1.500v10M4.500 7.500 9 12l4.500-4.500M2.500 16h13" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+        </a>
+      </div>
+      <p class="meta">Version 0.2.0, 64-bit, <span data-size="installer">101 MB</span>. On first start the app also downloads a browser, which you can skip if you have Microsoft Edge.</p>
+      <p class="meta">Prefer to read the code? <a href="downloads/AutoApplyStudio-Source.zip" download>Get the source zip</a> (<span data-size="source">96 KB</span>, needs Python 3.11 or newer).</p>
     </div>
     <div>
       <h3>Install in three steps</h3>
       <ol class="install">
-        <li><span>Run <code>AutoApplyStudio-Setup.exe</code>.</span></li>
-        <li><span>Open AutoApply Studio from the Start menu.</span></li>
-        <li><span>Paste your DeepSeek key on the AI provider screen.</span></li>
+        <li><span class="numeral" aria-hidden="true">1</span><span>Run <code>AutoApplyStudio-Setup.exe</code>.</span></li>
+        <li><span class="numeral" aria-hidden="true">2</span><span>Open AutoApply Studio from the Start menu.</span></li>
+        <li><span class="numeral" aria-hidden="true">3</span><span>Paste your DeepSeek key on the AI provider screen.</span></li>
       </ol>
       <h3>If Windows shows a warning</h3>
-      <p>The installer is not code-signed yet, so SmartScreen may say it does not recognise the app. If you downloaded it from this page and want to go on, choose "More info", then "Run anyway".</p>
+      <p class="warning">The installer is not code-signed yet, so SmartScreen may say it does not recognise the app. If you downloaded it from this page and want to go on, choose "More info", then "Run anyway".</p>
     </div>
   </div>
 </section>
@@ -266,12 +335,12 @@
   <div class="wrap faq-grid">
     <h2 id="faq-title">Questions</h2>
     <div>
-      <details open><summary>Does it store my password?</summary><p>No. You type it into the portal's own page in a browser window. The app keeps the browser session on your computer so you stay signed in. Treat that folder like a password.</p></details>
-      <details><summary>Does it work on a Mac?</summary><p>There is no Mac download. It is written in Python, so you can run it from source on a Mac or on Linux. The README has the commands.</p></details>
-      <details><summary>Why does it need an API key?</summary><p>Only to learn a new portal and to repair an adapter when a page changes. Without a key you can still import an adapter written by hand and use everything else.</p></details>
-      <details><summary>What is sent to the AI provider?</summary><p>The structure and visible text of the three pages you open, without what is typed into the forms. Your name, email and phone number are removed first. Your resume text is sent only if you ask for suggestions on missing fields.</p></details>
-      <details><summary>Will I get banned?</summary><p>It is possible. Read the portal's terms before you start, because many restrict automation. If you go ahead, keep the caps low and check the first results yourself.</p></details>
-      <details><summary>What if the portal changes its page?</summary><p>With a key set, the app tries to repair the broken part of the adapter once and saves a new version. That version needs a new dry run and your approval before anything is sent.</p></details>
+      <details open><summary>Does it store my password?<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1v16M1 9h16" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><p>No. You type it into the portal's own page in a browser window. The app keeps the browser session on your computer so you stay signed in. Treat that folder like a password.</p></details>
+      <details><summary>Does it work on a Mac?<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1v16M1 9h16" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><p>There is no Mac download. It is written in Python, so you can run it from source on a Mac or on Linux. The README has the commands.</p></details>
+      <details><summary>Why does it need an API key?<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1v16M1 9h16" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><p>Only to learn a new portal and to repair an adapter when a page changes. Without a key you can still import an adapter written by hand and use everything else.</p></details>
+      <details><summary>What is sent to the AI provider?<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1v16M1 9h16" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><p>The structure and visible text of the three pages you open, without what is typed into the forms. Your name, email and phone number are removed first. Your resume text is sent only if you ask for suggestions on missing fields.</p></details>
+      <details><summary>Will I get banned?<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1v16M1 9h16" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><p>It is possible. Read the portal's terms before you start, because many restrict automation. If you go ahead, keep the caps low and check the first results yourself.</p></details>
+      <details><summary>What if the portal changes its page?<svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 1v16M1 9h16" fill="none" stroke="currentColor" stroke-width="2"/></svg></summary><p>With a key set, the app tries to repair the broken part of the adapter once and saves a new version. That version needs a new dry run and your approval before anything is sent.</p></details>
     </div>
   </div>
 </section>
