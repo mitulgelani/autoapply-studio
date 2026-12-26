@@ -4,11 +4,13 @@ Numbered as in the brief. Each entry gives the decision, what was rejected, and 
 
 ## 1. Automation runtime and session
 
-**Decision.** Playwright for Python with one persistent profile per user and portal. On Windows it drives the installed Edge (`channel="msedge"`). The login window and automated runs open the same profile, one at a time. Runs are visible by default.
+**Decision.** Playwright for Python with one persistent profile per user and portal. Since 0.3 the app starts the installed Chrome or Edge itself, with a local debugging port, and attaches with `connect_over_cdp`. Playwright's Chromium is the fallback. The login window and automated runs open the same profile in the same browser, one at a time. Runs are visible by default.
 
 **Rejected.** Selenium: no equivalent of role and label locators with built-in waiting. CDP only: we would rebuild waiting, frames and input handling, which is where the Wellfound script cost hours.
 
 **Why.** Sharing the profile means no cookies are copied. It is the same browser and profile rather than literally one window that stays open: a profile can only be opened by one process, and that lock also prevents two runs at once. Some portals and sign-in providers refuse automated browsers. We do not disguise the browser; such a portal is unsupported, or the user picks another sign-in method.
+
+**Costs of attaching.** While the window is open, any program on the same computer can control it through the debugging port, which listens on 127.0.0.1 only. Playwright cannot block service workers in an attached browser, so the app tells the page to bypass them; otherwise their requests would escape the dry-run guard. Each browser has its own profile folder, so logins made in 0.2 have to be repeated once.
 
 ## 2. DOM to adapter
 
@@ -62,21 +64,21 @@ On a miss, the repairer sends one fresh snapshot, tests the proposals on the liv
 
 ## 8. Desktop stack
 
-**Decision.** PySide6 widgets, with the automation on a worker thread in the same process. No QtWebEngine: login happens in the Edge window.
+**Decision.** PySide6 widgets, with the automation on a worker thread in the same process. No QtWebEngine: login happens in the user's own Chrome or Edge.
 
 **Rejected.** Electron or Tauri with a Python sidecar. QtWebEngine for login.
 
-**Why.** One language and one process, with no local server or protocol between parts. QtWebEngine would add a second Chromium whose session the automation could not use. The trade-off is that the login window is a separate Edge window that the app opens, not a panel inside it.
+**Why.** One language and one process, with no local server or protocol between parts. QtWebEngine would add a second Chromium whose session the automation could not use. The trade-off is that the login window is a separate browser window that the app opens, not a panel inside it.
 
 ## 9. Packaging
 
-**Status.** GitHub Actions builds the unsigned 0.2.0 installer, because no Windows machine is available for development. A zip of the source with batch files is the secondary download.
+**Status.** GitHub Actions builds the unsigned installer, because no Windows machine is available for development. A zip of the source with batch files is the secondary download.
 
-**Decision.** PyInstaller one-folder build, wrapped by Inno Setup as a per-user installer. Use the installed Edge first. The first start also downloads Playwright's Chromium as a fallback, which the user can skip. Data lives outside the install folder, so upgrades do not touch it. A newer database schema is refused rather than damaged.
+**Decision.** PyInstaller one-folder build, wrapped by Inno Setup as a per-user installer. Use the installed Chrome or Edge first. The first start also downloads Playwright's Chromium as a fallback, which the user can skip. Data lives outside the install folder, so upgrades do not touch it. A newer database schema is refused rather than damaged.
 
 **Rejected.** PyInstaller one-file: slow to start, and more often flagged by antivirus tools. Bundling Chromium.
 
-**Why.** Using Edge keeps the installer small and lets Windows patch the browser. Code signing is needed to avoid SmartScreen warnings. No adapters ship in v1, since portals differ by region and account.
+**Why.** Using an installed browser keeps the installer small and lets that browser update itself. Code signing is needed to avoid SmartScreen warnings. No adapters ship in v1, since portals differ by region and account.
 
 ## 10. Failure taxonomy
 

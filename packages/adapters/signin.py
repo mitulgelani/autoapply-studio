@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import re
 from typing import Any
+from urllib.parse import urlparse
 
 from .interpreter import PlaywrightError, challenge_on
 
 SIGNED_IN, SIGNED_OUT, CHALLENGE, UNSURE = "signed_in", "signed_out", "challenge", "unsure"
+GOOGLE_REJECTED = "google_rejected"
 
 MESSAGES = {
+    GOOGLE_REJECTED: "Google refuses sign-in in this window. Use your own Chrome or Edge instead.",
     SIGNED_IN: "Signed in. The session is saved on this computer; you can continue.",
     SIGNED_OUT: "Log in in the browser window. This app never sees your password.",
     CHALLENGE: "The site is asking for a CAPTCHA or a one-time code. Finish this yourself in "
@@ -34,8 +37,27 @@ _ACCOUNT = ", ".join(f"[{attr}*='{word}' i]" for attr, word in (
 _LOGIN_TEXT = re.compile(r"^\s*(log|sign)\s?in\s*$", re.I)
 
 
+_GOOGLE = "accounts.google.com"
+_GOOGLE_REFUSAL = ("may not be secure", "couldn't sign you in", "browser or app")
+
+
+def google_rejected(url: str, text: str) -> bool:
+    """Google's "This browser or app may not be secure" page."""
+    parsed = urlparse(url)
+    if parsed.hostname != _GOOGLE:
+        return False
+    if "/signin/rejected" in parsed.path:  # also recognises the page in other languages
+        return True
+    text = " ".join(text.replace("\u2019", "'").split()).lower()
+    return any(phrase in text for phrase in _GOOGLE_REFUSAL)
+
+
 def signin_state(page: Any) -> str:
     try:
+        # Visible text only: what is typed into a field is not part of it.
+        if urlparse(page.url).hostname == _GOOGLE \
+                and google_rejected(page.url, page.locator("body").inner_text(timeout=2000)):
+            return GOOGLE_REJECTED
         if challenge_on(page):
             return CHALLENGE
         if _visible(page.locator("input[type='password']")):

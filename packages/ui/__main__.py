@@ -11,7 +11,7 @@ from typing import Any
 
 from ..adapters.schema import AdapterInvalid
 from ..adapters.session import BrowserUnavailable
-from ..adapters.signin import MESSAGES
+from ..adapters.signin import GOOGLE_REJECTED, MESSAGES
 from ..core.profile_schema import BY_KEY
 from ..core.resume import ResumeImport
 from ..synth.llm import LLMError
@@ -151,7 +151,11 @@ def dispatch(service: StudioService, args: argparse.Namespace) -> int:
             raise ValueError(f"there is no waiting question number {args.number}")
         service.answer(waiting[args.number - 1], args.value)
     elif command == "login":
-        print(MESSAGES[service.login(args.portal, _wait, args.url)])
+        state = service.login(args.portal, _wait, args.url)
+        print(MESSAGES[state])
+        if service.session is not None and service.session.warning:
+            print(f"warning: {service.session.warning}", file=sys.stderr)
+        return 1 if state == GOOGLE_REJECTED else 0
     elif command == "generate":
         adapter, _ = service.generate(args.portal, args.query, args.location, _wait)
         print(f"saved {service.adapters.path(args.portal, adapter['version'])}\n")

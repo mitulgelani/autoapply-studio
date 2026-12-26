@@ -43,15 +43,15 @@ Reasons for each choice are in [DECISIONS.md](DECISIONS.md); scope is in [ROADMA
 │ interview        │   │ session, dom        │   │ profile_schema   │
 └──────────────────┘   └─────────┬───────────┘   └──────────────────┘
                                  ▼
-                    Playwright ► Edge, one persistent
-                    profile per user and portal
+                    Playwright ► the user's Chrome or Edge,
+                    one persistent profile per user and portal
 ```
 
 Imports go left to right only. `core` has no browser, network or Qt code. `adapters` never imports `synth`: the runner accepts an optional `repairer`, so a run without a model is the default case.
 
 ## 3. The five phases
 
-**1. Login.** `session.open_page` opens Edge on the portal's own site with the profile in `browser/<user>/<portal>`. The user logs in and handles any CAPTCHA or code. The browser saves the session. Finishing a login clears a challenge block.
+**1. Login.** `session.open_session` starts the user's own Chrome or Edge on a profile of ours, `browser/<user>/<portal>.chrome` or `.msedge`, with a local debugging port, and attaches with `connect_over_cdp`. If that fails it uses Playwright's Chromium with `browser/<user>/<portal>` and warns that Google may refuse sign-in there. The user logs in and handles any CAPTCHA or code. The browser saves the session, and later runs use the same browser. When Google shows its refusal page, the app offers to reopen the login in the user's own browser. Finishing a login clears a challenge block.
 
 **2. Interview.** The user opens the results page, one job, and its application form. `capture` snapshots each one and lists the form's controls. `build_interview` returns only the questions with no usable answer.
 

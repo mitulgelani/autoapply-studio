@@ -1,4 +1,4 @@
-AutoApply Studio 0.2.0
+AutoApply Studio 0.3.0
 ======================
 
 Please read this before you install.
@@ -29,7 +29,10 @@ This installer is not code-signed, so Windows SmartScreen may show a warning.
 FIRST STEPS
 1. Open the app and import your resume.
 2. On the "AI provider" screen, paste your API key (DeepSeek is recommended).
-3. Follow the screens from top to bottom.
+3. Follow the screens from top to bottom. The Help button explains each step.
+
+You sign in to a portal in your own Chrome or Edge, with a separate profile. If you used version
+0.2, sign in to each portal once more.
 
 UNINSTALLING
 Use Settings > Apps in Windows. Your data is kept. To remove it as well, delete the folder

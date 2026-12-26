@@ -14,10 +14,12 @@ from pathlib import Path
 from typing import Any
 
 from .. import __version__
-from ..adapters.signin import MESSAGES, SIGNED_IN
+from ..adapters.session import BUNDLED
+from ..adapters.signin import GOOGLE_REJECTED, MESSAGES, SIGNED_IN
 from ..core.profile_schema import FIELDS
 from ..core.resume import IMPORT_KEYS, SUGGESTED, ImportedField, ResumeImport
 from ..synth.providers import PROVIDERS, ProviderConfig, make_config
+from . import help as texts
 from .service import StudioService
 
 try:
@@ -49,6 +51,11 @@ QPushButton { background: #2a313b; border: 1px solid #3a4350; border-radius: 6px
 QPushButton:hover { background: #343d49; }
 QPushButton:disabled { color: #6d7582; background: #1c2027; }
 QHeaderView::section { background: #1c2027; border: none; padding: 6px; }
+QLabel#hint, QLabel#heading { font-size: 14px; font-weight: 600; }
+QLabel#detail, QLabel#empty { color: #a9b1bc; }
+QLabel#warning { color: #f0c674; }
+QFrame#panel { background: #1c2027; border: 1px solid #4a5565; border-radius: 6px; }
+QFrame#panel QLabel { background: transparent; }
 """
 
 
@@ -77,6 +84,8 @@ def _build_window(data_dir: Path | None) -> Any:
         succeeded = QtCore.Signal(object)
         failed = QtCore.Signal(str)
         stage = QtCore.Signal(str)
+        signin = QtCore.Signal(str)
+        opened = QtCore.Signal(object)
 
         def __init__(self, job: Callable[[StudioService, Any], Any]) -> None:
             super().__init__()
@@ -93,7 +102,11 @@ def _build_window(data_dir: Path | None) -> Any:
                 page.wait_for_timeout(200)  # keeps Playwright's event loop alive
 
         def login_state(self, state: str) -> None:
-            self.stage.emit(MESSAGES[state])
+            self.signin.emit(state)
+
+        def browser_opened(self, session: Any) -> None:
+            # Text only: the page itself must not leave this thread.
+            self.opened.emit((session.browser, session.warning))
 
         def login_finished(self) -> bool:
             if self.stop.is_set():
@@ -172,8 +185,11 @@ def _build_window(data_dir: Path | None) -> Any:
             self.on_done: Callable[[Any], None] | None = None
             self.imported: ResumeImport | None = None
             self.resume_file: Path | None = None
+            self.login_portal: str | None = None  # while a login window is open
+            self.login_browser = BUNDLED
+            self.reopen: str | None = None  # log in again, in the user's own browser
             self.setWindowTitle("AutoApply Studio")
-            self.resize(1080, 720)
+            self.resize(1080, 760)
 
             self.portal = QtWidgets.QComboBox()
             self.query = QtWidgets.QLineEdit(placeholderText="Job title to search for")
@@ -181,6 +197,10 @@ def _build_window(data_dir: Path | None) -> Any:
             top = QtWidgets.QHBoxLayout()
             for widget in (self.portal, self.query, self.location):
                 top.addWidget(widget)
+            self.help_button = self._button("Help", self._show_help)
+            top.addWidget(self.help_button)
+            self.intro = self._intro()
+            self.help = self._help()
 
             self.nav = QtWidgets.QListWidget(objectName="nav")
             self.nav.addItems(list(SCREENS))
@@ -207,6 +227,7 @@ def _build_window(data_dir: Path | None) -> Any:
             root = QtWidgets.QWidget()
             layout = QtWidgets.QVBoxLayout(root)
             layout.addLayout(top)
+            layout.addWidget(self.intro)
             layout.addLayout(body, 1)
             layout.addLayout(bottom)
             self.setCentralWidget(root)
@@ -217,18 +238,38 @@ def _build_window(data_dir: Path | None) -> Any:
             self.provider.currentIndexChanged.connect(
                 lambda _: self._load_provider(self.provider.currentData()))
             self.nav.currentRowChanged.connect(self._show_screen)
-            self.portal.currentIndexChanged.connect(lambda _: self._refresh())
+            self.portal.currentIndexChanged.connect(lambda _: self._portal_changed())
             self._busy(False)
             self.nav.setCurrentRow(RESUME)
 
         # -- building blocks -----------------------------------------------------
-        def _screen(self, text: str) -> tuple[Any, Any]:
+        @staticmethod
+        def _label(text: str = "", name: str = "") -> Any:
+            label = QtWidgets.QLabel(text, objectName=name)
+            label.setWordWrap(True)
+            return label
+
+        def _screen(self, row: int, detail: str = "") -> tuple[Any, Any]:
+            """Every screen starts with one line: what it does and what comes next."""
             widget = QtWidgets.QWidget()
             layout = QtWidgets.QVBoxLayout(widget)
-            label = QtWidgets.QLabel(text)
-            label.setWordWrap(True)
-            layout.addWidget(label)
+            layout.addWidget(self._label(texts.HINTS[row], "hint"))
+            if detail:
+                layout.addWidget(self._label(detail, "detail"))
             return widget, layout
+
+        def _with_empty(self, layout: Any, view: Any, text: str) -> Any:
+            """Show `text` in place of `view` while it has nothing in it."""
+            view.empty = self._label(text, "empty")
+            view.empty.setAlignment(QtCore.Qt.AlignmentFlag.AlignTop)
+            layout.addWidget(view, 1)
+            layout.addWidget(view.empty, 1)
+            return view
+
+        @staticmethod
+        def _show_empty(view: Any, empty: bool) -> None:
+            view.setVisible(not empty)
+            view.empty.setVisible(empty)
 
         def _button(self, title: str, action: Callable[[], None]) -> Any:
             button = QtWidgets.QPushButton(title)
@@ -252,8 +293,8 @@ def _build_window(data_dir: Path | None) -> Any:
             table.setWordWrap(True)
             return table
 
-        @staticmethod
-        def _fill(table: Any, rows: list[tuple[Any, ...]]) -> None:
+        def _fill(self, table: Any, rows: list[tuple[Any, ...]]) -> None:
+            self._show_empty(table, not rows)
             table.setRowCount(len(rows))
             for r, row in enumerate(rows):
                 for c, value in enumerate(row):
@@ -262,11 +303,67 @@ def _build_window(data_dir: Path | None) -> Any:
                     table.setItem(r, c, item)
             table.resizeRowsToContents()
 
+        # -- help ----------------------------------------------------------------
+        def _intro(self) -> Any:
+            """Shown above the screens until it is dismissed once. Not a dialog, so it never
+            blocks the app."""
+            panel = QtWidgets.QFrame(objectName="panel")
+            layout = QtWidgets.QVBoxLayout(panel)
+            layout.addWidget(self._label("How it works", "heading"))
+            for line in texts.HOW_IT_WORKS:
+                layout.addWidget(self._label(line))
+            self._row(layout, self._button("Start with my resume", self._start_intro),
+                      self._button("Skip", self._dismiss_intro))
+            if self.service.store.setting("seen_how_it_works", False):
+                panel.setVisible(False)  # never True here: it would open as its own window
+            return panel
+
+        def _dismiss_intro(self) -> None:
+            self.service.store.set_setting("seen_how_it_works", True)
+            self.intro.setVisible(False)
+
+        def _start_intro(self) -> None:
+            self._dismiss_intro()
+            self.nav.setCurrentRow(RESUME)
+
+        def _help(self) -> Any:
+            """Stays open next to the main window, so it can be read while following a step."""
+            dialog = QtWidgets.QDialog(self)
+            dialog.setWindowTitle("Help")
+            dialog.resize(560, 640)
+            content = QtWidgets.QWidget()
+            layout = QtWidgets.QVBoxLayout(content)
+            layout.addWidget(self._label("The steps, in order", "heading"))
+            self.help_steps = []
+            for row, step in enumerate(texts.STEPS):
+                line = QtWidgets.QHBoxLayout()
+                line.addWidget(self._label(f"{row + 1}. {step.title}. {step.text}"), 1)
+                link = self._button("Go to step", lambda row=row: self.nav.setCurrentRow(row))
+                self.help_steps.append(link)
+                line.addWidget(link)
+                layout.addLayout(line)
+            for title, text in texts.SECTIONS:
+                layout.addWidget(self._label(title, "heading"))
+                layout.addWidget(self._label(text))
+                if title == texts.SIGN_IN_PROBLEMS:
+                    self._row(layout, self._button(texts.OWN_BROWSER, self._use_own_browser))
+            layout.addStretch(1)
+            scroll = QtWidgets.QScrollArea()
+            scroll.setWidgetResizable(True)
+            scroll.setWidget(content)
+            QtWidgets.QVBoxLayout(dialog).addWidget(scroll)
+            return dialog
+
+        def _show_help(self) -> None:
+            self.help.show()
+            self.help.raise_()
+            self.help.activateWindow()
+
         # -- screens -------------------------------------------------------------
         def _resume(self) -> Any:
             widget, layout = self._screen(
-                "Import a PDF, DOCX or TXT resume, check every field, then save. Nothing is "
-                "stored before you click Save. Empty fields are asked for later, never guessed.")
+                RESUME, "PDF, DOCX or TXT. Nothing is stored before you click Save profile. Empty "
+                "fields are asked for later, never guessed.")
             self.fill_gaps = self._button("Suggest missing fields with AI", self._do_suggest)
             self.fill_gaps.setEnabled(False)
             self._row(layout, self._button("Import resume...", self._do_import), self.fill_gaps,
@@ -283,8 +380,9 @@ def _build_window(data_dir: Path | None) -> Any:
 
         def _provider(self) -> Any:
             widget, layout = self._screen(
-                "Used to learn a platform and to repair an adapter, never for each application. "
-                "The key is stored on this computer and sent only to the provider you choose.")
+                PROVIDER, "The AI is used to learn a platform and to repair what it learned, never "
+                "for each application. The key is stored on this computer and sent only to the "
+                "provider you choose.")
             form = QtWidgets.QFormLayout()
             self.provider = QtWidgets.QComboBox()
             for preset in PROVIDERS.values():
@@ -318,9 +416,9 @@ def _build_window(data_dir: Path | None) -> Any:
 
         def _connect(self) -> Any:
             widget, layout = self._screen(
-                "Choose a platform above, or add one by its address. A browser window opens on "
-                "the platform's own login page. Your password is typed there, never here. If a "
-                "CAPTCHA or one-time code appears, finish it yourself in that window.")
+                CONNECT, "The login window is your own Chrome or Edge, with a separate profile. Your "
+                "password is typed there, never here. If a CAPTCHA or one-time code appears, "
+                "finish it yourself in that window. Platform not in the list? Add its address.")
             self.custom_url = QtWidgets.QLineEdit(placeholderText="https://jobs.example.com")
             self.custom_url.setMinimumWidth(320)
             self._row(layout, self._button("Open login window", self._do_login))
@@ -329,14 +427,28 @@ def _build_window(data_dir: Path | None) -> Any:
             self.connection = QtWidgets.QLabel()
             self.connection.setWordWrap(True)
             layout.addWidget(self.connection)
+            self.browser_warning = self._label(name="warning")
+            self.browser_warning.setVisible(False)
+            layout.addWidget(self.browser_warning)
+
+            self.google_panel = QtWidgets.QFrame(objectName="panel")
+            inside = QtWidgets.QVBoxLayout(self.google_panel)
+            self.google_text = self._label(name="heading")
+            inside.addWidget(self.google_text)
+            self.own_browser = self._button(texts.OWN_BROWSER, self._use_own_browser)
+            self._row(inside, self.own_browser)
+            self.email_text = self._label(texts.EMAIL_INSTEAD)
+            inside.addWidget(self.email_text)
+            self.google_panel.setVisible(False)
+            layout.addWidget(self.google_panel)
             layout.addStretch(1)
             return widget
 
         def _learn(self) -> Any:
             widget, layout = self._screen(
-                "The one AI step. You open three pages (results, one job, its application form) "
-                "and the model writes an adapter from their structure. What you typed into forms "
-                "is not sent. Read the result below before you go on.")
+                LEARN, "You open three pages: the results, one job and its application form. The AI "
+                "reads their structure, not what you typed into them, and writes an adapter: a "
+                "small file that says where each answer goes. Read the result before you go on.")
             self.learn = self._button("Learn this platform", self._do_learn)
             self._row(layout, self.learn,
                       self._button("Import an adapter file...", self._do_import_adapter))
@@ -346,51 +458,51 @@ def _build_window(data_dir: Path | None) -> Any:
 
         def _answers(self) -> Any:
             widget, layout = self._screen(
-                "Questions from application forms that your profile cannot answer. Double-click "
-                "one to answer it. Your answer is stored and reused word for word.")
+                ANSWERS, "Double-click a question to answer it. Your answer is stored once and "
+                "reused word for word.")
             self.questions = QtWidgets.QListWidget()
             self.questions.itemDoubleClicked.connect(
                 lambda item: self._guard(lambda: self._answer(item)))
-            layout.addWidget(self.questions, 1)
+            self._with_empty(layout, self.questions, texts.EMPTY_QUESTIONS)
             return widget
 
         def _review(self) -> Any:
             widget, layout = self._screen(
-                "A dry run fills real forms and never sends them. Check every answer below. "
-                "Approval covers this exact adapter version: any change to it needs a new dry "
-                "run and a new approval.")
+                REVIEW, "Approval covers what the app has learned so far. If that changes, you need "
+                "a new dry run and a new approval.")
             self.approve = self._button("These answers are correct: allow live", self._approve)
             self._row(layout, self._button("Start dry run (3 jobs)",
                                            lambda: self._do_run(live=False)), self.approve)
             self.preview = self._table(
                 ("Job", "Company", "Why it passed", "Question", "Exact text to send", "From"))
-            layout.addWidget(self.preview, 1)
+            self._with_empty(layout, self.preview, texts.EMPTY_PREVIEW)
             return widget
 
         def _live(self) -> Any:
             widget, layout = self._screen(
-                "Live runs send applications. They end at the daily cap, on any CAPTCHA, and "
-                "after the current job when you press Stop.")
+                LIVE, "A run ends at the daily cap, on any CAPTCHA, and after the current job when "
+                "you press Stop.")
             self.go_live = self._button("Start live run", lambda: self._do_run(live=True))
             self._row(layout, self.go_live)
             self.live_note = QtWidgets.QLabel()
             self.live_note.setWordWrap(True)
             layout.addWidget(self.live_note)
             self.queue = self._table(("Job", "Company", "Score", "State", "Last status"))
-            layout.addWidget(self.queue, 1)
+            self._with_empty(layout, self.queue, texts.EMPTY_QUEUE)
             return widget
 
         def _log(self) -> Any:
             widget, layout = self._screen(
-                "One row per job. 'applied' means the platform confirmed it. 'unknown' means no "
-                "confirmation was seen: check it on the platform. It is never retried.")
+                LOG, "'applied' means the platform confirmed it. 'unknown' means no confirmation was "
+                "seen, so it is not counted as applied. It is never sent again.")
             self.log = self._table(("Time", "Platform", "Mode", "Status", "Job", "Detail"))
-            layout.addWidget(self.log, 1)
+            self._with_empty(layout, self.log, texts.EMPTY_LOG)
             return widget
 
         def _settings(self) -> Any:
-            widget, layout = self._screen("Limits. The daily cap is for the platform selected "
-                                          "above; the pauses apply to all of them.")
+            widget, layout = self._screen(
+                SETTINGS, "The daily cap is for the platform selected above. The pauses apply to "
+                "all of them.")
             form = QtWidgets.QFormLayout()
             self.cap = QtWidgets.QSpinBox(minimum=0, maximum=200)
             self.interval = QtWidgets.QDoubleSpinBox(minimum=2, maximum=600)
@@ -438,7 +550,7 @@ def _build_window(data_dir: Path | None) -> Any:
             self.learn.setEnabled(connected and self.worker is None)
 
             previews: list[dict[str, Any]] = []
-            text = "No adapter for this platform yet."
+            text = texts.EMPTY_SUMMARY
             version = self.service.adapters.current_version(portal)
             if version:
                 try:
@@ -480,6 +592,7 @@ def _build_window(data_dir: Path | None) -> Any:
                 self.pending = self.service.pending_questions()
             for item in self.pending:
                 self.questions.addItem(f"[{item.portal}] {item.prompt}")
+            self._show_empty(self.questions, not self.pending)
 
         # -- resume ------------------------------------------------------------------
         def _guard(self, action: Callable[[], None]) -> None:
@@ -585,11 +698,61 @@ def _build_window(data_dir: Path | None) -> Any:
             self._refresh()
 
         def _do_login(self) -> None:
-            portal = self.portal.currentData()
-            self._start(lambda s, w: s.connect(portal, w.login_state, w.login_finished),
-                        lambda ok: self.status.setText(
-                            "Connected. Next: Learn platform." if ok
-                            else "The window was closed before you were signed in."))
+            self._login(self.portal.currentData())
+
+        def _login(self, portal: str, own_browser_only: bool = False) -> None:
+            self._start(lambda s, w: s.connect(portal, w.login_state, w.login_finished,
+                                               own_browser_only=own_browser_only,
+                                               on_open=w.browser_opened),
+                        self._login_done)
+            self.login_portal = portal
+            self.google_panel.setVisible(False)
+            self.browser_warning.setVisible(False)
+
+        def _login_done(self, ok: bool) -> None:
+            if ok:
+                self.google_panel.setVisible(False)
+            self.status.setText("Connected. Next: Learn platform." if ok
+                                else "The window was closed before you were signed in.")
+
+        def _portal_changed(self) -> None:
+            if self.login_portal is None:  # what Google said was about another platform
+                self.google_panel.setVisible(False)
+            self._refresh()
+
+        def _use_own_browser(self) -> None:
+            """One click: close the refused login window, open the user's own browser."""
+            self.service.system_browser()  # says so when there is none, before closing anything
+            self.nav.setCurrentRow(CONNECT)
+            if self.worker is None:
+                self._login(self.portal.currentData(), own_browser_only=True)
+            elif self.login_portal is None:
+                raise RuntimeError("Something is already running. Stop it first.")
+            else:
+                portal = self.login_portal
+                self._stop()
+                self.reopen = portal  # _on_finished opens it once this window has closed
+                self.own_browser.setEnabled(False)
+                self.status.setText("Opening your own browser...")
+
+        def _on_opened(self, info: tuple[str, str]) -> None:
+            self.login_browser, warning = info
+            self.browser_warning.setText(warning)
+            self.browser_warning.setVisible(bool(warning))
+
+        def _on_signin(self, state: str) -> None:
+            refused = state == GOOGLE_REJECTED
+            own = self.login_browser != BUNDLED
+            message = texts.GOOGLE_REFUSED_AGAIN if refused and own else MESSAGES[state]
+            self._on_stage(message)
+            self.google_panel.setVisible(refused)
+            if refused:
+                portal = self.login_portal or self.portal.currentData()
+                self.google_text.setText(message)
+                self.own_browser.setVisible(not own)
+                self.own_browser.setEnabled(True)
+                self.email_text.setVisible(self.service.portal(portal).email_signin)
+                self.nav.setCurrentRow(CONNECT)
 
         def _do_learn(self) -> None:
             portal, query, location = self._search_terms()
@@ -660,6 +823,8 @@ def _build_window(data_dir: Path | None) -> Any:
             self.on_done, self.on_error = done, failed
             # Bound methods, not lambdas: Qt then delivers these on the GUI thread.
             self.worker.stage.connect(self._on_stage)
+            self.worker.signin.connect(self._on_signin)
+            self.worker.opened.connect(self._on_opened)
             self.worker.failed.connect(self._on_failed)
             self.worker.succeeded.connect(self._on_succeeded)
             self.worker.finished.connect(self._on_finished)
@@ -689,6 +854,7 @@ def _build_window(data_dir: Path | None) -> Any:
                 self.worker.resume.set()
 
         def _stop(self) -> None:
+            self.reopen = None
             if self.worker is not None:
                 self.worker.stop.set()
                 self.status.setText("Stopping after the current job...")
@@ -697,8 +863,12 @@ def _build_window(data_dir: Path | None) -> Any:
             if self.worker is not None:
                 self.worker.wait()
             self.worker = None
+            self.login_portal = None  # the refusal panel stays: its button is still the way out
             self._busy(False)
             self._refresh()
+            portal, self.reopen = self.reopen, None
+            if portal is not None:
+                self._guard(lambda: self._login(portal, own_browser_only=True))
 
         def _busy(self, busy: bool) -> None:
             self.cancel.setEnabled(busy)
@@ -706,6 +876,7 @@ def _build_window(data_dir: Path | None) -> Any:
             self.proceed.setText("Continue")
 
         def closeEvent(self, event: Any) -> None:  # noqa: N802 (Qt name)
+            self.help.close()
             if self.worker is not None:
                 self._stop()
                 self.worker.wait(30_000)

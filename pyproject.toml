@@ -1,6 +1,6 @@
 [project]
 name = "autoapply-studio"
-version = "0.2.0"
+version = "0.3.0"
 description = "Windows desktop app that generates and runs deterministic job-portal adapters"
 requires-python = ">=3.11"
 dependencies = ["playwright>=1.45", "pypdf>=4.0", "python-docx>=1.1"]

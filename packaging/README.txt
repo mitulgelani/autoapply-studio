@@ -1,4 +1,4 @@
-AutoApply Studio 0.2.0, source download
+AutoApply Studio 0.3.0, source download
 =======================================
 
 Most people should use the installer, AutoApplyStudio-Setup.exe, which needs no Python. This

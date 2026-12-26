@@ -1,5 +1,5 @@
 # -*- mode: python ; coding: utf-8 -*-
-# PyInstaller spec for AutoApply Studio 0.2.0. From the project folder:
+# PyInstaller spec for AutoApply Studio 0.3.0. From the project folder:
 #
 #     python -m PyInstaller --noconfirm --clean packaging/AutoApplyStudio.spec
 #

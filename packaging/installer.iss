@@ -5,7 +5,7 @@
 ; Result: dist\AutoApplyStudio-Setup.exe. Paths below are relative to this file.
 
 #ifndef AppVersion
-  #define AppVersion "0.2.0"
+  #define AppVersion "0.3.0"
 #endif
 #define AppName "AutoApply Studio"
 #define AppExe "AutoApplyStudio.exe"

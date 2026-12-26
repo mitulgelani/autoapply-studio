@@ -3,7 +3,8 @@ from __future__ import annotations
 
 import os
 import sys
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -12,10 +13,11 @@ from urllib.parse import urlparse
 from ..adapters.interpreter import PlaywrightError, challenge_on
 from ..adapters.runner import Runner, RunReport
 from ..adapters.schema import AdapterInvalid, Json, approval_hash
-from ..adapters.session import open_page
-from ..adapters.signin import SIGNED_IN, UNSURE, signin_state
+from ..adapters.session import BUNDLED, BrowserUnavailable, Session, open_session
+from ..adapters.signin import GOOGLE_REJECTED, SIGNED_IN, UNSURE, signin_state
 from ..adapters.store import AdapterStore
 from ..adapters.summary import AdapterSummary, summarize
+from ..adapters.system_browser import NOT_FOUND, SystemBrowser, find_system_browser
 from ..core.keystore import KeyStore, mask
 from ..core.limits import CapPolicy, RateLimiter
 from ..core.matching import Criteria, build_criteria
@@ -68,6 +70,7 @@ class StudioService:
         self.store = Store(self.data_dir / "studio.db", user_id)
         self.adapters = AdapterStore(self.data_dir / "adapters", user_id)
         self.keys = KeyStore(self.data_dir, user_id, keyring)
+        self.session: Session | None = None  # the browser opened last
 
     def close(self) -> None:
         self.store.close()
@@ -206,19 +209,39 @@ class StudioService:
         return added
 
     def connected(self, portal: str) -> bool:
+        """A login from before 0.3 has no recorded browser, and has to be repeated once."""
         return bool(self.store.setting(f"connected:{self.user_id}:{portal}", False)) \
+            and self._session_browser(portal) is not None \
             and self.limiter(portal).blocked(portal) != "skipped_login_expired"
 
+    def _session_browser(self, portal: str) -> str | None:
+        """Which browser holds the login: "chrome", "msedge" or "bundled"."""
+        saved = self.store.setting(f"session_browser:{self.user_id}:{portal}")
+        return str(saved) if saved else None
+
+    @staticmethod
+    def system_browser() -> SystemBrowser:
+        found = find_system_browser()
+        if found is None:
+            raise BrowserUnavailable(NOT_FOUND)
+        return found
+
     def connect(self, portal: str, on_state: Callable[[str], None],
-                finished: Callable[[], bool], url: str | None = None) -> bool:
+                finished: Callable[[], bool], url: str | None = None, *,
+                own_browser_only: bool = False,
+                on_open: Callable[[Session], None] = lambda session: None) -> bool:
         """Open the login window and watch it until `finished` or the window is closed.
 
         `finished` is the user pressing Continue, which also overrides a wrong guess. Closing
-        the window counts only if the page already looked signed in.
+        the window counts only if the page already looked signed in. `own_browser_only` is the
+        way out after Google refused the built-in browser, so it never falls back to that one.
         """
         state = ""
         done = False
-        with self._page(portal, headless=False) as page:
+        with self._page(portal, headless=False, login=True,
+                        own_browser_only=own_browser_only) as page:
+            if self.session is not None:
+                on_open(self.session)
             page.goto(url or self.portal(portal).home_url, wait_until="domcontentloaded")
             while page.context.pages:
                 tab = page.context.pages[-1]  # some sites sign in through a new tab
@@ -239,16 +262,19 @@ class StudioService:
 
     def login(self, portal: str, wait: WaitForUser, url: str | None = None) -> str:
         """The command-line variant: the user says when they are done. Returns what we saw."""
-        with self._page(portal, headless=False) as page:
+        with self._page(portal, headless=False, login=True) as page:
             page.goto(url or self.portal(portal).home_url, wait_until="domcontentloaded")
             wait("login", page)
-            state = signin_state(page)
-        self._signed_in(portal, True)
+            tabs = page.context.pages  # Google's refusal may be in a tab of its own
+            state = signin_state(tabs[-1] if tabs else page)
+        self._signed_in(portal, state != GOOGLE_REJECTED)
         return state
 
     def _signed_in(self, portal: str, yes: bool) -> None:
         self.store.set_setting(f"connected:{self.user_id}:{portal}", yes)
         if yes:
+            self.store.set_setting(f"session_browser:{self.user_id}:{portal}",
+                                   self.session.browser if self.session else BUNDLED)
             self.limiter(portal).clear(portal)
         self.store.event(portal, "login_window_closed", "signed in" if yes else "not signed in")
 
@@ -368,6 +394,29 @@ class StudioService:
             return False
         return self.store.live_approved(portal, approval_hash(adapter))
 
-    def _page(self, portal: str, *, headless: bool) -> Any:
-        return open_page(self.data_dir, self.user_id, portal, headless=headless,
-                         channel=os.environ.get("AUTOAPPLY_BROWSER_CHANNEL") or None)
+    @contextmanager
+    def _page(self, portal: str, *, headless: bool, login: bool = False,
+              own_browser_only: bool = False) -> Iterator[Any]:
+        """A login prefers the user's own browser. Everything else uses the browser that the
+        login was made in, because no other one is signed in."""
+        channel = os.environ.get("AUTOAPPLY_BROWSER_CHANNEL") or None
+        saved = None if login else self._session_browser(portal)
+        system: SystemBrowser | None
+        if own_browser_only:
+            system = self.system_browser()
+        elif saved not in (None, BUNDLED):
+            system = find_system_browser(saved)
+            if system is None:
+                raise BrowserUnavailable("The browser you signed in with was not found. Open the "
+                                         "login window again to sign in with another one.")
+        elif saved == BUNDLED or channel:
+            system = None
+        else:
+            system = find_system_browser()
+        fallback = not own_browser_only and saved in (None, BUNDLED)
+        with open_session(self.data_dir, self.user_id, portal, headless=headless, system=system,
+                          fallback=fallback, channel=channel) as session:
+            self.session = session
+            if session.problem:
+                self.store.event(portal, "browser_fallback", session.problem)
+            yield session.page

@@ -1,7 +1,8 @@
 """Entry point of the packaged Windows app.
 
 It fixes where the browser lives, offers to download Chromium when it is missing, then opens
-the normal window. A failed download never stops the app: Microsoft Edge is tried first anyway.
+the normal window. A failed download never stops the app: the user's own Chrome or Edge is tried
+first anyway.
 
     AutoApplyStudio.exe                        open the app
     AutoApplyStudio.exe --self-test FILE       check the build, write a report, exit 0 or 1
@@ -165,7 +166,7 @@ def show_failure(detail: str) -> None:
     box.setIcon(QtWidgets.QMessageBox.Icon.Warning)
     box.setWindowTitle(TITLE)
     box.setText("The Chromium browser could not be installed. The app opens anyway and uses "
-                "Microsoft Edge if you have it.")
+                "Google Chrome or Microsoft Edge if you have one of them.")
     box.setInformativeText("Check your internet connection and start the app again, or paste "
                            f"this into a Command Prompt:\n\n{command}")
     box.setDetailedText(detail[-4000:] or "No further details.")

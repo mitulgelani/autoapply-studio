@@ -22,7 +22,7 @@ The skeleton covers all five phases against a local fixture portal. **It has not
 - Run the test suite and fix what it finds.
 - Capture the page after the first live submission, so the user can confirm the success signal instead of relying on the generated guess.
 - An adapter diff in the review screen.
-- Code signing, and a test of the 0.2.0 installer on clean Windows 10 and 11 machines.
+- Code signing, and a test of the 0.3.0 installer on clean Windows 10 and 11 machines.
 - A check of the 0.2 batch files on a real Windows PC.
 
 **Manual in v1:** login, CAPTCHA and one-time codes, opening the three pages, unknown questions, dry-run review, checking `unknown` results.

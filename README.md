@@ -2,7 +2,7 @@
 
 A Windows desktop app that learns a job portal's application form once with an AI model, saves it as a JSON adapter, and then applies with ordinary code. Every new or changed adapter needs a dry run and your approval before it can send anything.
 
-> **Verification status of 0.2:** the code and tests for this version were written in a session that was not allowed to run Python, so **they have not been executed yet**. Version 0.1 passed its 85 tests on Linux. Run `pytest` before relying on 0.2. Nothing has been run on Windows, and no real portal has been tried.
+> **Verification status of 0.3:** the code and tests for this version were written in a session that was not allowed to run Python, so **they have not been executed yet**. Run `pytest` before relying on it. Signing in with Google through your own Chrome or Edge has not been tried on a real account, and no real portal has been tried.
 
 [ARCHITECTURE.md](ARCHITECTURE.md) explains the design, [DECISIONS.md](DECISIONS.md) the reasons, [ROADMAP.md](ROADMAP.md) the scope.
 
@@ -53,6 +53,12 @@ python -m packages.ui run wellfound --query "python developer" --live --limit 1
 
 Read the portal's terms first: many restrict automation, and your account is at risk. Check the first live application on the portal itself. `unknown` means no confirmation was recognised, so fix the adapter's `verify` section before you continue.
 
+## Signing in
+
+The app opens your installed Chrome, or Edge if there is no Chrome, with a separate profile for each portal. Your personal profile is not touched. You type your password in that window, and the app keeps only the profile folder. If you used 0.2, sign in to each portal once more.
+
+If neither browser can be started, the app uses its built-in Chromium and says so. Google often refuses sign-in there ("This browser or app may not be secure"). The app recognises that page and offers a button that reopens the login in your own browser. Signing in with email on the portal is the other way.
+
 ## Where the key goes
 
 | Situation | Storage |
@@ -73,7 +79,7 @@ The default models are `deepseek-chat`, `gemini-flash-latest` and `llama-3.3-70b
 - **"Suggest missing fields":** the text of your resume, only after you confirm.
 - **Applications:** what you approved, to the portal.
 
-Data is stored in `%LOCALAPPDATA%\AutoApplyStudio`, or `~/.local/share/autoapply-studio`. Change it with `--data` or `AUTOAPPLY_DATA`. The `browser` folder there holds your login sessions: treat it like a password. `AUTOAPPLY_BROWSER_CHANNEL` picks another browser, such as `chrome`.
+Data is stored in `%LOCALAPPDATA%\AutoApplyStudio`, or `~/.local/share/autoapply-studio`. Change it with `--data` or `AUTOAPPLY_DATA`. The `browser` folder there holds your login sessions: treat it like a password. `AUTOAPPLY_BROWSER_CHANNEL`, for example `msedge`, makes Playwright start that browser instead of attaching to yours; Google may refuse sign-in there.
 
 ## Tests
 
