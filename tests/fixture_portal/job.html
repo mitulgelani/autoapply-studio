@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head><title>FixtureJobs - job {{id}}</title></head>
+<body>
+<header>{{account}}</header>
+<main>
+  <h1 data-testid="job-title">Job {{id}}</h1>
+  <div id="description">We use Python and Django every day.</div>
+  <button type="button" id="open">Apply now</button>
+
+  <div role="dialog" aria-label="Application" id="dialog" hidden>
+    <form method="post" action="/submit?id={{id}}">
+      <p><label for="fullname">Full name *</label>
+        <input id="fullname" name="fullname" required></p>
+      <p><label for="notice">Notice period (days) *</label>
+        <input id="notice" name="notice" type="number" required></p>
+      <fieldset>
+        <legend>Do you have experience with Django? *</legend>
+        <label><input type="radio" name="django" value="y" required> Yes</label>
+        <label><input type="radio" name="django" value="n"> No</label>
+      </fieldset>
+      <p><label for="site">Portfolio</label> <input id="site" name="site"></p>
+      {{extra}}
+      <button type="submit">{{submit_label}}</button>
+    </form>
+  </div>
+  {{captcha}}
+</main>
+<script>
+  document.getElementById('open').addEventListener('click', () => {
+    setTimeout(() => { document.getElementById('dialog').hidden = false; }, 50);
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+[project]
+name = "autoapply-studio"
+version = "0.2.0"
+description = "Windows desktop app that generates and runs deterministic job-portal adapters"
+requires-python = ">=3.11"
+dependencies = ["playwright>=1.45", "pypdf>=4.0", "python-docx>=1.1"]
+
+[project.optional-dependencies]
+gui = ["PySide6>=6.6"]
+keyring = ["keyring>=24.0"]
+# Everything the Windows app uses, like packaging/requirements-windows.txt.
+windows = ["PySide6>=6.6", "playwright>=1.45", "pypdf>=4.0", "python-docx>=1.1", "keyring>=24.0"]
+build = ["pyinstaller>=6.0"]
+dev = ["pytest>=8.2"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["packages*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra"

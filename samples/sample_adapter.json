@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "portal": "sample",
+  "version": 1,
+  "note": "Shows the format. It matches the project's local test portal, not a real site.",
+  "allowed_hosts": ["127.0.0.1"],
+  "session": {
+    "logged_in": {"candidates": [{"by": "css", "value": "#account-menu"}]},
+    "logged_out": {"candidates": [{"by": "css", "value": "#login-link"}]}
+  },
+  "search": {"url_template": "http://127.0.0.1:8000/search?q={query}&l={location}"},
+  "listing": {
+    "card": {"candidates": [{"by": "testid", "value": "job-card"}]},
+    "job_key_regex": "[?&]id=(\\d+)",
+    "fields": {
+      "title": {"candidates": [{"by": "css", "value": "a.title"}]},
+      "url": {"candidates": [{"by": "css", "value": "a.title"}]},
+      "company": {"candidates": [{"by": "css", "value": ".company"}]},
+      "location": {"candidates": [{"by": "css", "value": ".location"}]},
+      "summary": {"candidates": [{"by": "css", "value": ".summary"}]}
+    }
+  },
+  "job": {
+    "ready": {"candidates": [{"by": "testid", "value": "job-title"}]},
+    "description": {"candidates": [{"by": "css", "value": "#description"}]}
+  },
+  "apply": {
+    "steps": [
+      {"action": "click", "target": {"candidates": [{"by": "role", "role": "button", "name": "Apply now"}]}}
+    ]
+  },
+  "form": {
+    "root": {"candidates": [{"by": "role", "role": "dialog", "name": "Application"}]},
+    "submit": {"candidates": [{"by": "role", "role": "button", "name": "Submit application"}]},
+    "pages": [
+      {
+        "fields": [
+          {
+            "question": "Full name", "kind": "text", "required": true, "canonical": "full_name",
+            "target": {"candidates": [{"by": "name", "value": "fullname"}]}
+          },
+          {
+            "question": "Notice period (days)", "kind": "number", "required": true, "canonical": "notice_period_days",
+            "target": {"candidates": [{"by": "label", "value": "Notice period"}]}
+          },
+          {
+            "question": "Do you have experience with Django?", "kind": "radio", "required": true, "canonical": null,
+            "target": {"candidates": [{"by": "css", "value": "fieldset"}]}
+          }
+        ]
+      }
+    ]
+  },
+  "verify": {
+    "any_of": [
+      {"type": "text", "regex": "application was sent", "target": {"candidates": [{"by": "css", "value": "[role=status]"}]}}
+    ]
+  }
+}

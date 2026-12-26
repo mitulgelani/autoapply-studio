@@ -1,0 +1,99 @@
+name: Build Windows installer
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/build-windows.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-windows-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: pwsh
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.11"
+          architecture: x64
+          cache: pip
+          cache-dependency-path: |
+            pyproject.toml
+            packaging/requirements-windows.txt
+
+      - name: Install the app
+        run: python -m pip install --disable-pip-version-check -e .
+
+      - name: Install the build tools and libraries
+        run: python -m pip install --disable-pip-version-check pyinstaller pyside6 playwright pypdf python-docx keyring
+
+      - name: Build the app folder
+        run: python -m PyInstaller --noconfirm --clean packaging/AutoApplyStudio.spec
+
+      # A windowed app shows nothing on failure, so it writes a report instead.
+      - name: Start the built app once
+        timeout-minutes: 5
+        run: |
+          $report = Join-Path $env:RUNNER_TEMP 'self-test.txt'
+          $exe = Join-Path $PWD 'dist\AutoApplyStudio\AutoApplyStudio.exe'
+          $process = Start-Process $exe -ArgumentList '--self-test', "`"$report`"" -PassThru
+          $null = $process.Handle  # without this ExitCode stays empty
+          if (-not $process.WaitForExit(180000)) { $process.Kill(); throw 'The app did not finish its self-test.' }
+          if (Test-Path $report) { Get-Content $report }
+          if ($process.ExitCode -ne 0) { throw "The self-test failed with exit code $($process.ExitCode)." }
+
+      - name: Install Inno Setup
+        run: choco install innosetup -y --no-progress
+
+      - name: Build the installer
+        run: |
+          $iscc = Get-Item "${env:ProgramFiles(x86)}\Inno Setup *\ISCC.exe", "$env:ProgramFiles\Inno Setup *\ISCC.exe" -ErrorAction SilentlyContinue | Select-Object -Last 1
+          if (-not $iscc) { throw 'ISCC.exe was not found.' }
+          & $iscc.FullName packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed with exit code $LASTEXITCODE." }
+
+      - name: Zip the portable build
+        run: Compress-Archive -Path dist\AutoApplyStudio -DestinationPath dist\AutoApplyStudio-Portable.zip -Force
+
+      - name: Check sizes and write checksums
+        run: |
+          $setup = 'dist\AutoApplyStudio-Setup.exe'
+          if (-not (Test-Path $setup)) { throw "$setup is missing." }
+          if ((Get-Item $setup).Length -lt 20MB) { throw "$setup is under 20 MB, so something is missing from it." }
+          $lines = foreach ($file in Get-Item $setup, 'dist\AutoApplyStudio-Portable.zip') {
+            $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
+            Write-Host ('{0}: {1:N1} MB ({2} bytes)' -f $file.Name, ($file.Length / 1MB), $file.Length)
+            "$hash  $($file.Name)"
+          }
+          [IO.File]::WriteAllText("$PWD\dist\SHA256SUMS.txt", ($lines -join "`n") + "`n")
+          Get-Content dist\SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: AutoApplyStudio-Setup
+          path: |
+            dist/AutoApplyStudio-Setup.exe
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0
+
+      - uses: actions/upload-artifact@v6
+        with:
+          name: AutoApplyStudio-Portable
+          path: |
+            dist/AutoApplyStudio-Portable.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          compression-level: 0

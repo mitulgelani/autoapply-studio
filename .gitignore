@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+# Built by CI, and over GitHub's 100 MB file limit.
+landing/downloads/*.exe
+landing/downloads/AutoApplyStudio-Portable.zip
+run*.log
+site/
+dist/
+landing/downloads/*.exe
+landing/downloads/*.zip
+playwright-report/
